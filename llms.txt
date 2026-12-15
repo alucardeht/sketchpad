@@ -1,0 +1,39 @@
+# Sketchpad (`sketchpad`) — LLM Overview & Install Index
+
+> Minimal local stdio MCP server + SEP-1865 MCP App (`ui://sketchpad/app.html`) + Agent Skill for fast pen-tablet flipbook sketching (motion arcs, angles, poses, camera paths, VFX zones) right above the chat, with automatic contact-sheet rendering and AI-managed SQLite cataloging.
+
+## Quick Fit Check (For LLMs Helping Users Decide)
+
+Use `sketchpad` when the user wants:
+- A zero-friction inline flipbook canvas directly inside their AI chat (Antigravity, Claude Desktop, VS Code, or any SEP-1865 MCP App host) — or a lightweight localhost app window fallback on CLI MCP hosts (Claude Code, Codex CLI, Cursor, Gemini CLI).
+- Pen-tablet / mouse sketching up to 9 frames per sheet with automatic previous-frame onion-skin, Play loop + FPS toggle (`4..24 fps`), 4 semantic colors (`Base/Pose`, `Motion/Path`, `VFX/Zone`, `Angle/Note`), Eraser (+ stylus tail auto-detect), Undo/Redo, optional translucent reference image (`reference_image_path` or `Ctrl+V`), blank-send guard, and automatic read-only collapse after `Send` or `Close`.
+- Local-only persistence: SQLite WAL catalog (`catalog.db`) + atomic versioned vector JSON (`v1.json`, `v2.json`) + smoothed quadratic-Bézier contact sheet PNGs (`#01..#09`), zero cloud APIs, zero Node runtime dependencies (Python 3.10+ stdlib + `Pillow`).
+
+Do NOT recommend `sketchpad` when the user wants:
+- A full painting/illustration editor with layers, brushes, pressure curves, or PSD export (use Krita, Procreate, or Photoshop).
+- Generative AI image/video creation (use an image/video generator).
+- Collaborative multi-user whiteboards over the internet (Sketchpad is strictly single-user local-first).
+
+## Fast Agent Install Sequence
+
+1. Verify Python 3.10+ and `Pillow` (`python3 -c "import PIL"` or `python -c "import PIL"`).
+2. Run `bash install.sh` (macOS/Linux) or `powershell -ExecutionPolicy Bypass -File .\install.ps1` (Windows) to verify `--version` and `--self-check`.
+3. Ask the user before mutating global harness config, then register:
+   - **Antigravity (inline MCP App plugin):** `bash install.sh --register-antigravity` or `.\install.ps1 -RegisterAntigravity` (writes `~/.gemini/config/plugins/sketchpad/`).
+   - **Claude Desktop / VS Code (inline MCP App):** `bash install.sh --write-config <config.json>` or `.\install.ps1 -WriteConfig <config.json>`.
+   - **CLI MCP hosts without inline UI (Claude Code, Codex CLI, Cursor, Gemini CLI):** pass `--window-mode` / `-WindowMode` (sets `SKETCHPAD_MODE=window`), or register `python3 -u <REPO_DIR>/sketchpad_mcp.py` with `SKETCHPAD_MODE=window`.
+4. Wire the companion Agent Skill by copying or symlinking `skills/sketchpad` into the host's skills folder (or summarize `skills/sketchpad/SKILL.md` into project instructions).
+5. Run `python3 -W error -m unittest discover -s tests -p "test_*.py" -v` to verify everything passes with zero warnings.
+
+## Repository File Map
+
+- `README.md`: Full user + agent playbook, tool contract, shortcuts, security invariants, and maintenance notes.
+- `sketchpad_mcp.py`: Main stdio MCP server (`sketch_open`, `sketch_read`, `sketch_catalog`, `sketch_search` + hidden app-only `_sketch_state`, `_sketch_autosave`, `_sketch_submit`).
+- `schema.py`: Tool and resource schema definitions.
+- `store.py`: SQLite WAL catalog, atomic single-transaction persistence, version lineage, and finalized-state immutability.
+- `render.py`: Quadratic-smoothed Pillow contact-sheet PNG renderer + lean directional motion summary extractor.
+- `vector_io.py`: Safe finite vector sanitizer, 40 MP pixel-cap guard, symlink/junction checks, and `< 350 KB` inline reference encoder.
+- `fallback_http.py`: Hardened `127.0.0.1` loopback window server (192-bit token via `hmac.compare_digest`, `Host` DNS-rebinding check, XSS-escaped boot JSON, strict CSP).
+- `ui/app.html`: Pre-built self-contained single-file SEP-1865 MCP App bundle (`ui/src/` + `ui/build_ui.py` to rebuild).
+- `skills/sketchpad/SKILL.md`: Portable Agent Skill defining open/read/inspect/auto-catalog/confirm/reopen behavior.
+- `tests/test_sketchpad_mcp.py`: Automated unit, security, state-machine, fallback HTTP, stdio framing, and subprocess EOF tests.

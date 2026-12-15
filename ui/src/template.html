@@ -1,0 +1,289 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Sketchpad</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; }
+    [hidden] { display: none !important; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: transparent;
+      color: var(--color-text-primary, #1f2328);
+      font-family: var(--font-sans, system-ui, -apple-system, "Segoe UI", sans-serif);
+      font-size: 13px;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+    .pad {
+      display: flex;
+      flex-direction: column;
+      width: 100%;
+      height: 520px;
+      border-radius: 10px;
+      border: 1px solid var(--color-border-primary, #d5d2c8);
+      background: var(--color-background-secondary, #f2f0ea);
+      overflow: hidden;
+    }
+    .pad.sent {
+      height: auto;
+    }
+    .pad.sent .topbar,
+    .pad.sent .stage,
+    .pad.sent .botbar {
+      display: none;
+    }
+    .sent-card {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 14px;
+    }
+    .pad.sent .sent-card {
+      display: flex;
+    }
+    .sent-left {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+    }
+    .sent-dot {
+      width: 20px;
+      height: 20px;
+      border-radius: 999px;
+      background: #1B8A5A;
+      color: #ffffff;
+      font-size: 12px;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .sent-title {
+      font-weight: 600;
+      color: var(--color-text-primary, #1f2328);
+      flex-shrink: 0;
+    }
+    #sent-meta {
+      font-size: 12px;
+      color: var(--color-text-secondary, #5c636a);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .topbar, .botbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 0 10px;
+      flex-shrink: 0;
+    }
+    .topbar {
+      min-height: 42px;
+      padding: 6px 10px;
+      flex-wrap: wrap;
+      border-bottom: 1px solid var(--color-border-primary, #d5d2c8);
+    }
+    .botbar {
+      height: 44px;
+      border-top: 1px solid var(--color-border-primary, #d5d2c8);
+    }
+    .grp {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      min-width: 0;
+    }
+    .sep {
+      width: 1px;
+      height: 18px;
+      background: var(--color-border-primary, #d5d2c8);
+      margin: 0 2px;
+    }
+    button {
+      font: inherit;
+      color: inherit;
+      cursor: pointer;
+      border: 1px solid transparent;
+      background: transparent;
+      border-radius: 6px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: background 120ms ease, border-color 120ms ease;
+    }
+    button:disabled { opacity: 0.45; cursor: default; }
+    button:focus-visible {
+      outline: 2px solid var(--color-ring-primary, #1D63D8);
+      outline-offset: 2px;
+    }
+    .swatch {
+      width: 22px;
+      height: 22px;
+      border-radius: 999px;
+      padding: 0;
+      border: 1.5px solid var(--color-border-primary, rgba(128, 128, 128, 0.55));
+      box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.28);
+    }
+    .swatch[data-channel="base"] { background: #1E242B; }
+    .swatch[data-channel="path"] { background: #1D63D8; }
+    .swatch[data-channel="vfx"] { background: #D93B2B; }
+    .swatch[data-channel="angle"] { background: #1B8A5A; }
+    .swatch.active {
+      box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.28), 0 0 0 2px var(--color-background-secondary, #f2f0ea), 0 0 0 4px var(--color-ring-primary, #1D63D8);
+    }
+    .tool-btn {
+      height: 28px;
+      padding: 0 8px;
+      font-size: 12px;
+      font-weight: 500;
+      border-color: var(--color-border-primary, #d5d2c8);
+      background: var(--color-background-primary, #ffffff);
+      color: var(--color-text-primary, #1f2328);
+    }
+    .tool-btn:hover:not(:disabled) { border-color: var(--color-text-secondary, #6b7280); }
+    .tool-btn.active {
+      background: var(--color-text-primary, #1f2328);
+      color: var(--color-text-inverse, #ffffff);
+      border-color: transparent;
+    }
+    .fps-btn { min-width: 52px; font-variant-numeric: tabular-nums; }
+    .pills { display: flex; align-items: center; gap: 3px; }
+    .fpill {
+      height: 26px;
+      min-width: 24px;
+      padding: 0 6px;
+      gap: 3px;
+      font-size: 12px;
+      font-weight: 600;
+      border-color: var(--color-border-primary, #d5d2c8);
+      background: var(--color-background-primary, #ffffff);
+      color: var(--color-text-primary, #1f2328);
+    }
+    .fpill.active {
+      background: var(--color-text-primary, #1f2328);
+      color: var(--color-text-inverse, #ffffff);
+      border-color: transparent;
+    }
+    .fpill-x { font-size: 13px; line-height: 1; opacity: 0.72; padding-left: 2px; }
+    .fpill-x:hover { opacity: 1; }
+    .stage {
+      position: relative;
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 8px;
+      background: var(--color-background-tertiary, #e8e5dc);
+    }
+    .sheet-wrap {
+      position: relative;
+      width: min(100%, 668px);
+      max-height: 100%;
+      aspect-ratio: 16 / 10;
+      border-radius: 6px;
+      overflow: hidden;
+      border: 1px solid #d5d2c8;
+      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.08);
+      background: #FAF9F6;
+    }
+    #sketch-canvas { display: block; width: 100%; height: 100%; touch-action: none; cursor: crosshair; }
+    #frame-badge {
+      position: absolute;
+      top: 8px;
+      left: 8px;
+      padding: 2px 7px;
+      border-radius: 4px;
+      background: rgba(30, 36, 43, 0.85);
+      color: #ffffff;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+      pointer-events: none;
+    }
+    #status-text {
+      font-size: 12px;
+      color: var(--color-text-secondary, #5c636a);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .sent-dot.muted {
+      background: var(--color-text-secondary, #6b7280);
+    }
+    .ghost-btn {
+      height: 30px;
+      padding: 0 10px;
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--color-text-secondary, #5c636a);
+    }
+    .ghost-btn:hover:not(:disabled) {
+      color: var(--color-text-primary, #1f2328);
+      background: var(--color-background-tertiary, #e8e5dc);
+    }
+    .send-btn {
+      height: 30px;
+      padding: 0 16px;
+      font-size: 13px;
+      font-weight: 600;
+      background: #1D63D8;
+      color: #ffffff;
+      border-color: #1D63D8;
+    }
+    .send-btn:hover:not(:disabled) { background: #1752B5; border-color: #1752B5; }
+  </style>
+</head>
+<body>
+  <div id="pad-root" class="pad">
+    <div class="sent-card">
+      <div class="sent-left">
+        <span id="sent-dot" class="sent-dot">✓</span>
+        <span id="sent-title" class="sent-title">Sketch sent</span>
+        <span id="sent-meta"></span>
+      </div>
+      <button type="button" id="btn-copy-png" class="tool-btn" hidden>Copy PNG</button>
+    </div>
+    <div class="topbar">
+      <div class="grp">
+        <button type="button" class="swatch active" data-channel="base" title="Base / Pose (1)" aria-label="Base"></button>
+        <button type="button" class="swatch" data-channel="path" title="Motion / Path (2)" aria-label="Motion"></button>
+        <button type="button" class="swatch" data-channel="vfx" title="VFX / Zone (3)" aria-label="VFX"></button>
+        <button type="button" class="swatch" data-channel="angle" title="Angle / Note (4)" aria-label="Angle"></button>
+        <span class="sep"></span>
+        <button type="button" id="btn-eraser" class="tool-btn" title="Eraser (E or stylus tail)">Eraser</button>
+        <button type="button" id="btn-undo" class="tool-btn" title="Undo (Ctrl+Z)">↺</button>
+        <button type="button" id="btn-clear-ref" class="tool-btn" hidden title="Remove reference image">× Ref</button>
+      </div>
+      <div class="grp">
+        <button type="button" id="btn-play" class="tool-btn" title="Play loop (Space)">▶</button>
+        <button type="button" id="btn-fps" class="tool-btn fps-btn" title="Cycle playback FPS">8 fps</button>
+        <span class="sep"></span>
+        <div id="frame-pills" class="pills"></div>
+        <button type="button" id="btn-add-frame" class="fpill" title="Add frame (Shift+click duplicates current)">+</button>
+      </div>
+    </div>
+    <div class="stage">
+      <div class="sheet-wrap">
+        <canvas id="sketch-canvas"></canvas>
+        <div id="frame-badge">#01</div>
+      </div>
+    </div>
+    <div class="botbar">
+      <div id="status-text">Frame 1/1 · Ready</div>
+      <div class="grp">
+        <button type="button" id="btn-close" class="ghost-btn" title="Hide sketchpad without sending">Close</button>
+        <button type="button" id="btn-send" class="send-btn" disabled>Send</button>
+      </div>
+    </div>
+  </div>
+  <script>/*__SKETCHPAD_BUNDLE__*/</script>
+</body>
+</html>

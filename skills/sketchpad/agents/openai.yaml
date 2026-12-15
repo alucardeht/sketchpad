@@ -1,0 +1,6 @@
+interface:
+  display_name: "Sketchpad"
+  short_description: "Open, read, auto-catalog, search, and reopen pen-tablet flipbook sketches via local sketchpad MCP"
+  default_prompt: "Use $sketchpad with the local sketchpad MCP to open the inline flipbook canvas, inspect submitted contact sheets, auto-catalog sketches, or reopen earlier versions."
+policy:
+  allow_implicit_invocation: true
